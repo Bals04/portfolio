@@ -168,19 +168,19 @@ const experiences: Experience[] = [
             }
         ]
     },
-    {
-        id: 4,
-        date: 'December 2025',
-        tag: 'Part-time',
-        title: 'UI/UX Developer — Caremed Healthcare Group, United Kingdom',
-        logo: 'https://cdn.simpleicons.org/shopify/95BF47',
-        description: 'Part-time role improving the overall UI/UX of an established Shopify website. Refined layouts, visual consistency, and user flows, and fixed UI issues across the storefront to deliver a cleaner, more usable shopping experience.',
-        technologies: [
-            { name: 'Shopify', icon: 'https://cdn.simpleicons.org/shopify/95BF47' },
-            { name: 'Liquid', icon: 'https://cdn.simpleicons.org/shopify/95BF47' },
-            { name: 'CSS3', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/css3/css3-original.svg' }
-        ]
-    },
+    // {
+    //     id: 4,
+    //     date: 'December 2025',
+    //     tag: 'Part-time',
+    //     title: 'UI/UX Developer — Caremed Healthcare Group, United Kingdom',
+    //     logo: 'https://cdn.simpleicons.org/shopify/95BF47',
+    //     description: 'Part-time role improving the overall UI/UX of an established Shopify website. Refined layouts, visual consistency, and user flows, and fixed UI issues across the storefront to deliver a cleaner, more usable shopping experience.',
+    //     technologies: [
+    //         { name: 'Shopify', icon: 'https://cdn.simpleicons.org/shopify/95BF47' },
+    //         { name: 'Liquid', icon: 'https://cdn.simpleicons.org/shopify/95BF47' },
+    //         { name: 'CSS3', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/css3/css3-original.svg' }
+    //     ]
+    // },
     {
         id: 2,
         tag: '',
