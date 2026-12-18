@@ -2,26 +2,37 @@
     <!-- Floating bottom tab bar (phone-style dock) -->
     <nav class="fixed bottom-3 left-1/2 z-50 w-max max-w-[calc(100vw-1rem)] -translate-x-1/2 sm:bottom-4">
         <div
-            class="flex items-center gap-0.5 rounded-full border border-g200 bg-bg/85 px-1.5 py-1.5 shadow-soft-lg backdrop-blur-md sm:px-2 sm:py-2">
+            class="flex items-center gap-0.5 rounded-card border border-g300 bg-bg/95 p-1.5 shadow-[0_3px_8px_rgb(0_0_0/0.06),0_10px_30px_-6px_rgb(0_0_0/0.2)] backdrop-blur-md sm:p-2">
 
             <!-- section links -->
             <a v-for="item in links" :key="item.id" :href="`#${item.id}`" :aria-label="item.label"
                 :aria-current="active === item.id ? 'true' : undefined"
-                class="flex flex-col items-center gap-1 rounded-full px-2.5 py-1.5 transition-colors sm:px-4"
-                :class="active === item.id ? 'text-ink' : 'text-g400 hover:text-ink'">
+                class="flex min-w-0 flex-col items-center gap-1 rounded-[10px] px-2 py-2 transition-colors sm:px-4"
+                :class="active === item.id ? 'bg-g100 text-ink' : 'text-g500 hover:bg-g50 hover:text-ink'">
                 <span class="[&_svg]:h-5 [&_svg]:w-5" v-html="item.icon"></span>
-                <span class="hidden font-mono text-[9px] uppercase tracking-micro sm:block">{{ item.label }}</span>
+                <span class="hidden font-mono text-[10px] font-medium uppercase tracking-micro sm:block">{{ item.label }}</span>
             </a>
 
             <!-- divider -->
-            <span class="mx-0.5 h-7 w-px bg-g200 sm:mx-1 sm:h-8"></span>
+            <span class="mx-0.5 h-7 w-px shrink-0 bg-g300 sm:mx-1 sm:h-8"></span>
 
             <!-- theme control -->
             <div class="flex items-center gap-0.5">
                 <button v-for="m in modes" :key="m.id" type="button" @click="set(m.id)" :aria-label="`${m.id} theme`"
                     :aria-pressed="theme === m.id"
-                    class="flex h-7 w-7 items-center justify-center rounded-full transition-colors sm:h-8 sm:w-8"
-                    :class="theme === m.id ? 'bg-ink text-bg' : 'text-g400 hover:text-ink'" v-html="m.icon"></button>
+                    class="flex h-8 w-8 items-center justify-center rounded-lg transition-colors"
+                    :class="theme === m.id ? 'bg-ink text-bg' : 'text-g500 hover:bg-g100 hover:text-ink'" v-html="m.icon"></button>
+                <button ref="soundButton" type="button" aria-label="Interface sounds" :aria-pressed="soundOn"
+                    :title="soundOn ? 'Mute sounds' : 'Enable sounds'" @click="toggleSound"
+                    class="flex h-8 w-8 items-center justify-center rounded-lg transition-colors"
+                    :class="soundOn ? 'bg-ink text-bg' : 'text-g500 hover:bg-g100 hover:text-ink'">
+                    <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M3 9h4l5-4v14l-5-4H3z" />
+                        <path v-if="soundOn" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />
+                        <path v-else d="m16 10 5 5m0-5-5 5" />
+                    </svg>
+                </button>
             </div>
         </div>
     </nav>
@@ -33,6 +44,20 @@ import { useTheme } from '~/composables/useTheme'
 
 const { theme, init, set } = useTheme()
 const active = ref('work')
+const { soundOn, toggleSound, playTap, stopSounds } = useInterfaceSounds()
+const soundButton = ref<HTMLButtonElement | null>(null)
+
+function handleSound(event: PointerEvent) {
+    if (!soundOn.value || !(event.target instanceof Element)) return
+    if (event.type === 'pointerover' ? event.pointerType === 'touch' : event.pointerType !== 'touch') return
+    const target = event.target.closest('button, a[href], [role="button"], .cursor-pointer, #work article, #stack img')
+    if (!target || target === soundButton.value || target.matches(':disabled')) return
+    if (event.relatedTarget instanceof Node && target.contains(event.relatedTarget)) return
+    const deck = target.closest('[data-swipe-sound]')
+    if (deck && event.pointerType === 'touch') return
+    if (deck && event.relatedTarget instanceof Node && deck.contains(event.relatedTarget)) return
+    playTap()
+}
 
 // theme icons
 const sun = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'
@@ -62,6 +87,9 @@ let observer: IntersectionObserver | null = null
 
 onMounted(() => {
     init()
+    soundOn.value = localStorage.getItem('interface-sounds') === 'true'
+    document.addEventListener('pointerover', handleSound)
+    document.addEventListener('pointerup', handleSound)
     // scroll-spy: highlight the section currently in view
     observer = new IntersectionObserver(
         (entries) => {
@@ -77,5 +105,10 @@ onMounted(() => {
     })
 })
 
-onUnmounted(() => observer?.disconnect())
+onUnmounted(() => {
+    observer?.disconnect()
+    document.removeEventListener('pointerover', handleSound)
+    document.removeEventListener('pointerup', handleSound)
+    stopSounds()
+})
 </script>

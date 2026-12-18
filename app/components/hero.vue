@@ -12,14 +12,12 @@
 
                     <p class="reveal mt-5 font-montserrat text-lg md:text-xl font-normal tracking-wide text-ink"
                         :class="{ in: shown }" style="animation-delay: 120ms">
-                        Full-Stack Web/Mobile &amp; AI Developer
+                        Software Engineer &amp; AI Developer
                     </p>
 
                     <p class="reveal mt-8 max-w-md font-montserrat text-base leading-[1.7] text-g500"
                         :class="{ in: shown }" style="animation-delay: 190ms">
-                        A full-stack developer building production SaaS platforms, from responsive
-                        front-end interfaces to the APIs and databases behind them, plus the
-                        LLM/AI features layered on top, from chat assistants to AI-driven workflows.
+                        I build end-to-end SaaS platforms and AI-powered applications.
                     </p>
 
                     <div class="reveal mt-10 flex flex-wrap items-center gap-6" :class="{ in: shown }"
@@ -55,7 +53,7 @@
                     <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
                         <div class="h-[360px] w-[360px] lg:h-[440px] lg:w-[440px] grid-radial"></div>
                     </div>
-                    <img src="/hero-1-removebg-preview.png" alt="Jonhyl Balsamo"
+                    <img src="/hero-portrait.png" alt="Jonhyl Balsamo"
                         class="relative z-10 h-auto w-full max-w-[420px] object-contain" />
                 </div>
             </div>

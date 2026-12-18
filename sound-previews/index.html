@@ -1,0 +1,42 @@
+﻿<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jonhyl · Sound previews</title>
+<style>
+  :root { color-scheme:light dark; font:16px system-ui; }
+  body { max-width:420px; margin:8vh auto; padding:0 20px; }
+  h1 { font: bold 26px monospace; }
+  p { opacity:.8; line-height:1.5; }
+  section { border-top:1px solid #8886; padding:16px 0; }
+  h2 { font-size:16px; margin:0 0 10px; }
+  audio { display:block; width:100%; }
+</style>
+<main>
+  <h1>Hover sounds</h1>
+  <p>Each sound plays three times. The comparison runs from 4 to 9, switching every two seconds.</p>
+  <section><h2>Compare all six</h2><audio controls preload="auto" aria-label="Compare all six" src="new-six.wav"></audio></section>
+  <section><h2>4. Keyboard Tap</h2><audio controls preload="auto" aria-label="Keyboard Tap" src="keyboard-tap.wav"></audio></section>
+  <section><h2>5. Wood Knock</h2><audio controls preload="auto" aria-label="Wood Knock" src="wood-knock.wav"></audio></section>
+  <section><h2>6. Air Swipe</h2><audio controls preload="auto" aria-label="Air Swipe" src="air-swipe.wav"></audio></section>
+  <section><h2>7. Camera Shutter</h2><audio controls preload="auto" aria-label="Camera Shutter" src="camera-shutter.wav"></audio></section>
+  <section><h2>8. Muted Bass</h2><audio controls preload="auto" aria-label="Muted Bass" src="muted-bass.wav"></audio></section>
+  <section><h2>9. Retro Blip</h2><audio controls preload="auto" aria-label="Retro Blip" src="retro-blip.wav"></audio></section>
+  <details><summary>Original sounds</summary>
+  <section><h2>1. Soft Tick</h2><audio controls preload="auto" aria-label="Soft Tick" src="soft-tick.wav"></audio></section>
+  <section><h2>2. Bubble Pop</h2><audio controls preload="auto" aria-label="Bubble Pop" src="bubble-pop.wav"></audio></section>
+  <section><h2>3. Glass Chime</h2><audio controls preload="auto" aria-label="Glass Chime" src="glass-chime.wav"></audio></section>
+  <section><h2>All three</h2><audio controls preload="auto" aria-label="All three" src="all-three.wav"></audio></section>
+  </details>
+</main>
+<script>
+  const players = document.querySelectorAll('audio')
+  for (const player of players) {
+    player.addEventListener('play', () => {
+      for (const other of players) {
+        if (other !== player) other.pause()
+      }
+    })
+  }
+</script>
+</html>

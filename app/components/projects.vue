@@ -1,4 +1,4 @@
-<template>
+﻿<template>
     <section id="work" ref="sectionRef" class="relative px-4 md:px-6 py-14 md:py-20 border-t border-g200">
         <div class="mx-auto max-w-4xl">
 
@@ -46,19 +46,22 @@
             </div>
 
             <!-- CARD (deck) view -->
-            <div v-else>
+            <div v-else data-swipe-sound @keydown.left.prevent="prev" @keydown.right.prevent="next">
                 <div class="mb-4 flex items-center justify-between">
-                    <span class="font-mono text-[10px] uppercase tracking-micro text-g400">click a card</span>
+                    <span class="font-mono text-[10px] uppercase tracking-micro text-g400">Swipe or tap a card</span>
                     <span class="font-mono text-[10px] uppercase tracking-micro text-g400">
                         {{ String(active + 1).padStart(2, '0') }} / {{ String(projects.length).padStart(2, '0') }}
                     </span>
                 </div>
 
-                <div class="relative mx-auto h-[420px] select-none overflow-hidden sm:h-[460px]">
+                <div ref="deck" class="deck relative isolate mx-auto h-[420px] select-none sm:h-[460px]"
+                    role="group" aria-label="Project cards" @pointermove="moveCard"
+                    @pointerup="releaseCard" @pointercancel="cancelDrag()" @lostpointercapture="cancelDrag()">
                     <div v-for="(project, index) in projects" :key="project.id"
                         class="deck-card absolute left-1/2 top-1/2 w-[270px] sm:w-[320px] md:w-[360px] cursor-pointer overflow-hidden rounded-card border border-g200 bg-bg shadow-soft"
-                        :style="cardStyle(index)" @click="onCardClick(index)"
-                        :aria-hidden="index !== active" :tabindex="index === active ? 0 : -1">
+                        :style="cardStyle(index)" @pointerdown="startDrag($event, index)" @dragstart.prevent
+                        @click="onCardClick($event, index)" @keydown.enter.prevent="next" @keydown.space.prevent="next"
+                        role="button" :aria-label="project.title" :aria-hidden="index !== active" :tabindex="index === active ? 0 : -1">
                         <div class="relative overflow-hidden border-b border-g200 bg-g50" style="aspect-ratio: 16/10;">
                             <img :src="project.image" alt="" aria-hidden="true"
                                 class="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-2xl" />
@@ -77,14 +80,14 @@
                 </div>
 
                 <div class="mt-2 flex items-center justify-center gap-6">
-                    <button type="button" aria-label="Previous" @click="prev"
+                    <button type="button" aria-label="Previous" @click="prev" :disabled="active === 0"
                         class="flex h-9 w-9 items-center justify-center rounded-full border border-g200 text-g500 transition-colors hover:border-g300 hover:text-ink">←</button>
                     <div class="flex items-center gap-2">
                         <button v-for="(p, i) in projects" :key="p.id" type="button" :aria-label="`Go to ${p.title}`"
                             @click="activate(i)" class="h-1.5 rounded-full transition-all duration-300"
                             :class="i === active ? 'w-5 bg-ink' : 'w-1.5 bg-g300 hover:bg-g400'"></button>
                     </div>
-                    <button type="button" aria-label="Next" @click="next"
+                    <button type="button" aria-label="Next" @click="next" :disabled="active === projects.length - 1"
                         class="flex h-9 w-9 items-center justify-center rounded-full border border-g200 text-g500 transition-colors hover:border-g300 hover:text-ink">→</button>
                 </div>
             </div>
@@ -97,9 +100,10 @@ import { ref, onMounted, onUnmounted } from 'vue';
 
 const sectionRef = ref(null);
 const visible = ref(false);
-const view = ref('list');
+const view = ref('card');
 const active = ref(0);
-const lifting = ref(0);
+const deck = ref(null);
+const { playSwipe } = useInterfaceSounds();
 
 const listIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="7" rx="1"/><rect x="14" y="4" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>';
 const cardIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="4" width="10" height="16" rx="2"/><path d="M4 7v10M20 7v10"/></svg>';
@@ -122,34 +126,100 @@ const projects = [
     { id: 10, title: 'Obiyen', description: 'Obiyen brings together essential business tools in one platform. Manage cookies, monitor SEO rankings, analyze websites and track performance across your digital channels - all from your mobile device.', image: '/obiyen.webp' },
 ];
 
-// Linear carousel: viewed cards stack to the LEFT, upcoming to the RIGHT.
-// Advancing shifts everything left, so the active card exits left while the
-// next one glides into the middle from the right.
-const cardStyle = (index) => {
-    const pos = index - active.value;   // <0 = left/past, 0 = center, >0 = right/upcoming
-    const abs = Math.abs(pos);
-    const onTop = index === lifting.value ? 60 : 0;
+function cardStyle(index) {
+    const offset = index - active.value;
+    const position = Math.max(-4, Math.min(4, offset));
+    const depth = Math.abs(position);
+    return {
+        transform: `translate(-50%, -50%) translate(${position * 15}%, ${depth * 14}px) rotate(${position * 6}deg) scale(${depth ? 1 - depth * .06 : 1.04})`,
+        opacity: [1, .9, .72, .55, 0][depth],
+        zIndex: 50 - depth,
+        pointerEvents: depth === 4 ? 'none' : 'auto',
+    };
+}
 
-    if (pos === 0) {
-        return `transform: translate(-50%,-50%) scale(1.04); opacity:1; z-index:${Math.max(50, onTop)};`;
-    }
-    if (abs > 3) {
-        // parked off to the side, invisible & unclickable
-        const parkX = pos < 0 ? -160 : 160;
-        return `transform: translate(calc(-50% + ${parkX}px),-50%) scale(0.8); opacity:0; z-index:0; pointer-events:none;`;
-    }
-    const x = pos * 54;
-    const y = abs * 18;
-    const rot = pos * 6;
-    const scale = 1 - abs * 0.06;
-    const opacity = abs === 1 ? 0.9 : abs === 2 ? 0.72 : 0.55;
-    return `transform: translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) rotate(${rot}deg) scale(${scale}); opacity:${opacity}; z-index:${onTop || (40 - abs)};`;
-};
+let flight;
+let drag;
+let dragged = false;
 
-const activate = (i) => { lifting.value = i; active.value = i; };
-const onCardClick = (i) => { i === active.value ? next() : activate(i); };
-const next = () => { if (active.value < projects.length - 1) activate(active.value + 1); };
-const prev = () => { if (active.value > 0) activate(active.value - 1); };
+function activate(index) {
+    if (index === active.value || index < 0 || index >= projects.length) return;
+    const outgoing = deck.value.children[active.value];
+    const incoming = deck.value.children[index];
+    const direction = Math.sign(active.value - index);
+    const start = drag?.distance ?? 0;
+    cancelDrag(false);
+    // Retarget a card still in flight from its current position on rapid navigation.
+    if (flight?.playState === 'running') {
+        const departing = flight.effect.target;
+        const position = getComputedStyle(departing).translate;
+        flight.cancel();
+        if (position !== 'none') settleCard(departing, position);
+    }
+    active.value = index;
+    playSwipe();
+    if (deck.value.contains(document.activeElement)) incoming.focus({ preventScroll: true });
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    // Hold the departing card above its neighbor until the cards are furthest apart.
+    const reach = outgoing.offsetWidth * .58;
+    const apex = `${direction * reach}px -12px`;
+    flight = outgoing.animate([
+        { translate: `${start}px 0px`, zIndex: 51, easing: 'cubic-bezier(.22,.65,.35,1)' },
+        { translate: apex, zIndex: 51, offset: .38 },
+        { translate: apex, zIndex: 49, offset: .39, easing: 'cubic-bezier(.22,.75,.25,1)' },
+        { translate: '0px 0px', zIndex: 49 },
+    ], { duration: 520 });
+}
+
+function startDrag(event, index) {
+    if (!event.isPrimary || event.button !== 0) return;
+    dragged = false;
+    if (index !== active.value) return;
+    const card = event.currentTarget;
+    card.setPointerCapture(event.pointerId);
+    drag = { card, id: event.pointerId, x: event.clientX, distance: 0 };
+}
+
+function moveCard(event) {
+    if (drag?.id !== event.pointerId) return;
+    const delta = event.clientX - drag.x;
+    if (!dragged && Math.abs(delta) < 7) return;
+    dragged = true;
+    const atEdge = delta > 0 ? active.value === 0 : active.value === projects.length - 1;
+    const limit = drag.card.offsetWidth * .44;
+    drag.distance = Math.max(-limit, Math.min(limit, atEdge ? delta * .2 : delta));
+    drag.card.style.translate = `${drag.distance}px 0`;
+}
+
+function settleCard(card, translate) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    card.animate([{ translate }, { translate: '0px 0px' }], {
+        duration: 220, easing: 'cubic-bezier(.2,.8,.25,1)',
+    });
+}
+
+function cancelDrag(settle = true) {
+    if (!drag) return;
+    if (settle && drag.distance) settleCard(drag.card, `${drag.distance}px 0px`);
+    drag.card.style.translate = '';
+    drag = null;
+}
+
+function releaseCard(event) {
+    if (drag?.id !== event.pointerId) return;
+    if (Math.abs(drag.distance) >= 40) activate(active.value - Math.sign(drag.distance));
+    cancelDrag();
+}
+
+function onCardClick(event, index) {
+    if (dragged && event.detail) return;
+    activate(index === active.value ? index + 1 : index);
+}
+
+const next = () => activate(active.value + 1);
+const prev = () => activate(active.value - 1);
 
 const handleScroll = () => {
     if (!sectionRef.value) return;
@@ -164,11 +234,32 @@ onUnmounted(() => window.removeEventListener('scroll', handleScroll));
 </script>
 
 <style scoped>
-/* Explicit transition so the carousel glide can't be overridden by
-   Tailwind layer ordering. Tuned slow (800ms) to be clearly visible. */
+.deck {
+    touch-action: pan-y pinch-zoom;
+    clip-path: inset(-24px -16px);
+}
+
 .deck-card {
-    transition: transform 480ms cubic-bezier(0.16, 1, 0.3, 1),
-        opacity 480ms ease;
-    will-change: transform, opacity;
+    transition: transform 520ms cubic-bezier(.25, .8, .25, 1),
+        opacity 360ms ease, box-shadow 240ms ease;
+}
+
+.deck-card[aria-hidden="false"] {
+    box-shadow: 0 14px 30px -16px rgb(0 0 0 / .25);
+}
+
+@media (hover: hover) {
+    .deck-card[aria-hidden="false"]:hover {
+        box-shadow: 0 20px 36px -16px rgb(0 0 0 / .32);
+    }
+}
+
+button:disabled {
+    opacity: .4;
+    cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .deck-card, button { transition: none; }
 }
 </style>
