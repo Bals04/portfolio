@@ -5,7 +5,7 @@
 
                 <!-- Left: identity -->
                 <div class="lg:col-span-7">
-                    <h1 class="reveal font-pixel leading-[0.95] text-ink text-5xl md:text-7xl"
+                    <h1 class="reveal hero-name text-ink"
                         :class="{ in: shown }" style="animation-delay: 50ms">
                         Jonhyl<br />Balsamo
                     </h1>
@@ -90,3 +90,14 @@ onMounted(() => {
     requestAnimationFrame(() => { shown.value = true })
 })
 </script>
+
+<style scoped>
+.hero-name {
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    font-size: clamp(3rem, 18vw, 5.5rem);
+    font-weight: 700;
+    line-height: 0.84;
+    letter-spacing: -0.065em;
+    text-transform: uppercase;
+}
+</style>
