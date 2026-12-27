@@ -10,6 +10,9 @@
       <TechStack />
     </main>
     <ChatWidget />
-    <TypingTest />
   </div>
 </template>
+
+<script setup lang="ts">
+useSmoothScroll()
+</script>

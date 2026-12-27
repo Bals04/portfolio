@@ -56,6 +56,7 @@ export default defineNuxtConfig({
   app: {
     head: {
       htmlAttrs: { lang: 'en' },
+      link: [{ rel: 'icon', type: 'image/svg+xml', sizes: 'any', href: '/jb-favicon.svg' }],
       // Set the theme class before first paint to avoid a flash.
       script: [
         {

@@ -1,11 +1,2 @@
-// import AOS from 'aos'
-// import 'aos/dist/aos.css'
-
-// export default defineNuxtPlugin(() => {
-//     onMounted(() => {
-//         (AOS as any).init({
-//             duration: 1000,
-//             once: true,
-//         })
-//     })
-// })
+// Keep AOS disabled while Nuxt auto-loads this plugin.
+export default defineNuxtPlugin(() => {})

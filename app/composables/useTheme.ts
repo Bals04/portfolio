@@ -8,11 +8,12 @@ function systemPrefersDark() {
 }
 
 // module-level so every caller shares one source of truth
-const theme = ref<Theme>('system')
+const theme = ref<'light' | 'dark'>()
 
 function apply(t: Theme) {
   if (typeof document === 'undefined') return
   const dark = t === 'dark' || (t === 'system' && systemPrefersDark())
+  theme.value = dark ? 'dark' : 'light'
   const el = document.documentElement
   el.classList.toggle('dark', dark)
   el.style.colorScheme = dark ? 'dark' : 'light'
@@ -97,16 +98,15 @@ function slash(applyTheme: () => void) {
 export function useTheme() {
   function init() {
     if (typeof localStorage === 'undefined') return
-    theme.value = (localStorage.getItem('theme') as Theme) || 'system'
-    apply(theme.value)
+    apply((localStorage.getItem('theme') as Theme) || 'system')
     // when following the OS, react live to OS changes
     window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-      if (theme.value === 'system') apply('system')
+      const saved = localStorage.getItem('theme')
+      if (!saved || saved === 'system') apply('system')
     })
   }
 
   function set(t: Theme) {
-    theme.value = t
     localStorage.setItem('theme', t)
     slash(() => apply(t))
   }

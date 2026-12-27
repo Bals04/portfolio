@@ -68,7 +68,8 @@
 
                         </div>
                     </div>
-                    <div v-if="pending" class="flex items-center gap-3 py-2 text-sm text-g600">
+                    <p v-if="typing" aria-hidden="true" class="typing whitespace-pre-wrap text-[15px] leading-relaxed">{{ typing }}</p>
+                    <div v-else-if="pending" class="flex items-center gap-3 py-2 text-sm text-g600">
                         <BiaSprite thinking />
                         BIA is thinking…
                     </div>
@@ -128,6 +129,8 @@ const choosing = ref(false)
 const questions = ref<HTMLElement | null>(null)
 const draft = ref('')
 const pending = ref(false)
+const typing = ref('')
+let typingFrame = 0
 const error = ref('')
 const messages = ref<Message[]>([])
 const scroller = ref<HTMLElement | null>(null)
@@ -162,6 +165,7 @@ function releaseViewport() {
 
 onUnmounted(() => {
     clearTimeout(replyTimer)
+    cancelAnimationFrame(typingFrame)
     releaseViewport()
 })
 
@@ -192,20 +196,46 @@ function askCanned(item: CannedExchange) {
     nextTick(scrollToBottom)
 
     replyTimer = setTimeout(() => {
-        messages.value.push({
+        presentAnswer({
             role: 'assistant', content: item.a, icons: item.icons, badge: item.badge, images: item.images,
         })
-        pending.value = false
-        nextTick(revealAnswer)
     }, SUGGESTION_DELAY_MS)
 }
 
-function revealAnswer() {
-    const log = scroller.value?.querySelector('[role="log"]')
-    log?.lastElementChild?.scrollIntoView({ block: 'start' })
-    if (window.matchMedia('(pointer: fine)').matches && chat.value?.open && !choosing.value) {
-        input.value?.focus({ preventScroll: true })
+function presentAnswer(answer: Message) {
+    const words = answer.content.match(/\s*\S+\s*/g) ?? []
+    const start = performance.now()
+    const interval = Math.min(48, 4500 / Math.max(1, words.length))
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    let shown = 0
+
+    function advance() {
+        const count = Math.floor((performance.now() - start) / interval) + 1
+        const done = count >= words.length || reducedMotion.matches || !chat.value?.open
+        if (!done) typingFrame = requestAnimationFrame(advance)
+        if (!done && count === shown) return
+
+        const panel = scroller.value
+        const follow = panel && panel.scrollHeight - panel.scrollTop - panel.clientHeight < 32
+        if (done) {
+            // Commit once so screen readers announce the complete answer.
+            messages.value.push(answer)
+            typing.value = ''
+            pending.value = false
+        } else {
+            typing.value += words.slice(shown, count).join('')
+            shown = count
+        }
+        nextTick(() => {
+            if (follow && done) {
+                scroller.value?.querySelector('[role="log"]')?.lastElementChild?.scrollIntoView({ block: 'nearest' })
+            } else if (follow) scrollToBottom()
+            if (done && chat.value?.open && window.matchMedia('(pointer: fine)').matches) {
+                input.value?.focus({ preventScroll: true })
+            }
+        })
     }
+    advance()
 }
 
 async function send() {
@@ -225,27 +255,34 @@ async function send() {
             method: 'POST',
             body: { messages: messages.value.map(({ role, content }) => ({ role, content })) },
         })
-        messages.value.push({ role: 'assistant', content: data.reply })
+        presentAnswer({ role: 'assistant', content: data.reply })
     } catch (err: any) {
         const status = err?.statusCode ?? err?.status ?? err?.response?.status
         const reason = err?.data?.message || err?.data?.statusMessage || 'Couldn’t send your question. Please try again.'
         if (status === 429) {
-            messages.value.push({ role: 'assistant', content: reason })
+            presentAnswer({ role: 'assistant', content: reason })
         } else {
             error.value = reason
             messages.value.pop()
             draft.value = text
+            pending.value = false
+            await nextTick(scrollToBottom)
         }
-    } finally {
-        pending.value = false
-        await nextTick()
-        if (error.value) scrollToBottom()
-        else revealAnswer()
     }
 }
 </script>
 
 <style scoped>
+.typing::after {
+    content: '';
+    display: inline-block;
+    width: .45em;
+    height: .45em;
+    margin-left: .15em;
+    vertical-align: middle;
+    border-radius: 50%;
+    background: currentColor;
+}
 :global(html:has(dialog.bia-chat[open])) { overflow: hidden; }
 
 dialog {
