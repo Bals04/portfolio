@@ -1,7 +1,7 @@
 ﻿<template>
     <button type="button" aria-haspopup="dialog" @click="openChat"
         class="launcher fixed bottom-20 right-4 z-[55] flex h-12 items-center gap-2 rounded-full border border-g300 bg-bg pl-2 pr-4 font-mono text-xs text-ink shadow-soft-lg md:bottom-6 md:right-6">
-        <BiaSprite />
+        <BiaSprite :look="look" />
         Ask BIA
     </button>
 
@@ -9,11 +9,12 @@
         class="bia-chat bg-bg text-ink">
         <div class="flex h-full flex-col">
             <header class="flex shrink-0 items-center gap-3 border-b border-g200 px-4 py-2">
-                <BiaSprite v-if="started" />
+                <BiaSprite v-if="started" :look="look" :speaking="!!typing" />
                 <h2 class="min-w-0 flex-1">
                     <span class="block text-sm font-semibold">BIA</span>
                     <span class="block text-xs text-g600">Bals Intelligent Assistant</span>
                 </h2>
+                <BiaCustomizer v-model="look" />
                 <button type="button" aria-label="Close chat" autofocus @click="chat?.close()"
                     class="grid h-11 w-11 shrink-0 place-items-center rounded-full hover:bg-g100 [&_svg]:h-5 [&_svg]:w-5"
                     v-html="closeIcon"></button>
@@ -21,11 +22,13 @@
 
             <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-7"
                 :class="{ welcome: !started }">
-                <div v-if="!started" class="my-auto shrink-0 text-center">
-                    <BiaSprite class="mascot" />
-                    <h3 class="mt-4 font-pixel text-3xl tracking-tight">Hi, I’m BIA!</h3>
-                    <p class="mb-6 mt-2 text-sm text-g600">Ask me about Jonhyl’s work.</p>
-                </div>
+                <template v-if="!started">
+                    <BiaScene class="habitat" :track="chat" :look="look" />
+                    <div class="mb-auto shrink-0 text-center">
+                        <h3 class="mt-3 font-pixel text-3xl tracking-tight">Hi, I’m BIA!</h3>
+                        <p class="mb-5 mt-2 text-sm text-g600">Ask me about Jonhyl’s work.</p>
+                    </div>
+                </template>
 
                 <div v-if="started" role="log" aria-label="Conversation" class="space-y-5 [overflow-wrap:anywhere]">
                     <div v-for="(m, i) in messages" :key="i">
@@ -70,7 +73,7 @@
                     </div>
                     <p v-if="typing" aria-hidden="true" class="typing whitespace-pre-wrap text-[15px] leading-relaxed">{{ typing }}</p>
                     <div v-else-if="pending" class="flex items-center gap-3 py-2 text-sm text-g600">
-                        <BiaSprite thinking />
+                        <BiaSprite :look="look" thinking />
                         BIA is thinking…
                     </div>
                 </div>
@@ -104,7 +107,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onUnmounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { classic, readBiaLook } from '~/utils/bia-look'
 import { CANNED_EXCHANGES, type Badge, type CannedExchange, type CannedImage, type TechIcon } from '~/utils/bia-canned'
 
 interface Message {
@@ -124,6 +128,8 @@ const MAX_LENGTH = 500
 const SUGGESTION_DELAY_MS = 2500
 let replyTimer: ReturnType<typeof setTimeout> | undefined
 
+const look = ref(classic)
+onMounted(() => { look.value = readBiaLook() })
 const chat = ref<HTMLDialogElement | null>(null)
 const choosing = ref(false)
 const questions = ref<HTMLElement | null>(null)
@@ -230,7 +236,7 @@ function presentAnswer(answer: Message) {
             if (follow && done) {
                 scroller.value?.querySelector('[role="log"]')?.lastElementChild?.scrollIntoView({ block: 'nearest' })
             } else if (follow) scrollToBottom()
-            if (done && chat.value?.open && window.matchMedia('(pointer: fine)').matches) {
+            if (done && chat.value?.open && !chat.value.querySelector('dialog[open]') && window.matchMedia('(pointer: fine)').matches) {
                 input.value?.focus({ preventScroll: true })
             }
         })
@@ -307,24 +313,30 @@ dialog::backdrop {
         radial-gradient(rgb(var(--dot) / .13) 1px, transparent 1px);
     background-size: auto, 14px 14px;
 }
-.mascot { font-size: clamp(3px, .56dvh, 5px); }
+.habitat {
+    margin-top: auto;
+    flex: 0 1 154px;
+    min-height: 88px;
+}
+.habitat.scenic {
+    flex-basis: 210px;
+    width: min(100%, 408px);
+    min-height: clamp(134px, 42vw, 168px);
+    align-self: center;
+}
+.launcher:is(:hover, :focus-visible) { --gaze: translate(12%, -12%) scaleY(1.12); --turn: 1; --pitch: -1; }
+.launcher:has(+ dialog[open]),
+.bia-chat:has(:modal) { --bia-play: paused; }
 .composer { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
 button:focus-visible { outline: 2px solid rgb(var(--ink)); outline-offset: -3px; }
 @media (min-width: 640px) and (min-height: 540px) {
     dialog {
         width: 460px;
-        height: min(700px, var(--visible-height, 100dvh) - 48px);
+        height: min(740px, var(--visible-height, 100dvh) - 48px);
         top: calc(var(--visible-top, 0px) + var(--visible-height, 100dvh) / 2);
         transform: translateY(-50%);
         border-radius: 24px;
         box-shadow: 0 16px 60px rgb(0 0 0 / .2);
     }
-}
-@media (prefers-reduced-motion: no-preference) {
-    .mascot { animation: float 3.6s ease-in-out infinite; }
-    .launcher:hover .bot { transform: rotate(-7deg); }
-}
-@keyframes float {
-    50% { transform: translateY(-4px); }
 }
 </style>
