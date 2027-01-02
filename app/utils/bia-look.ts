@@ -14,20 +14,11 @@ export const eyes = {
     Honey: '#ffcd32',
 }
 
-export const backgrounds = {
-    Studio: '',
-    Beach: '/bia-beach.webp',
-    Moon: '/bia-moon.webp',
-    Forest: '/bia-forest.webp',
-    City: '/bia-city.webp',
-}
-
 export type BiaLook = {
     shell: keyof typeof shells
     eye: keyof typeof eyes
-    background: keyof typeof backgrounds
 }
-export const classic: BiaLook = { shell: 'Classic', eye: 'Mint', background: 'Studio' }
+export const classic: BiaLook = { shell: 'Classic', eye: 'Mint' }
 const storageKey = 'bia-look'
 
 export function readBiaLook(): BiaLook {
@@ -35,9 +26,7 @@ export function readBiaLook(): BiaLook {
         const saved = JSON.parse(localStorage.getItem(storageKey) || 'null')
         if (typeof saved?.shell === 'string' && Object.hasOwn(shells, saved.shell)
             && typeof saved.eye === 'string' && Object.hasOwn(eyes, saved.eye)) {
-            const background = typeof saved.background === 'string' && Object.hasOwn(backgrounds, saved.background)
-                ? saved.background : classic.background
-            return { shell: saved.shell, eye: saved.eye, background }
+            return { shell: saved.shell, eye: saved.eye }
         }
     } catch { /* Storage may be blocked or contain invalid data. */ }
     return classic

@@ -7,67 +7,68 @@
         </svg>
         <span class="customize-label">Customize</span>
     </button>
-    <dialog ref="panel" aria-label="Customize BIA" class="studio bg-bg text-ink" @close="editing = !!panel?.open" @click.self="panel?.close()">
-        <form v-if="editing" @submit.prevent="save">
-            <div class="heading flex items-center justify-between pl-2">
-                <h2 class="text-lg font-semibold tracking-tight">Customize BIA</h2>
-                <button type="button" aria-label="Cancel customization" autofocus class="round" @click="panel?.close()">
-                    <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
-                        <path d="M6 6l12 12M18 6L6 18"/>
+    <dialog ref="panel" aria-label="Customize BIA" class="studio"
+        @close="editing = !!panel?.open" @click.self="panel?.close()">
+        <form v-if="editing" :style="{ '--accent': eyes[draft.eye] }" @submit.prevent="save" @keydown="navigate">
+            <div class="heading">
+                <h2>
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 3 2 8l10 5 10-5-10-5ZM2 12l10 5 10-5M2 16l10 5 10-5"/>
                     </svg>
+                    Customize BIA
+                </h2>
+                <button type="button" aria-label="Cancel customization" autofocus class="round" @click="panel?.close()">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
                 </button>
             </div>
-            <BiaScene class="stage" preview :look="draft" :track="panel" :style="{ '--accent': eyes[draft.eye] }"
-                @touchstart="start" @touchend="finish" @touchcancel="touch = null">
-                <button class="round" type="button" aria-label="Previous shell" @click="step(-1)">‹</button>
-                <button class="round" type="button" aria-label="Next shell" @click="step(1)">›</button>
-            </BiaScene>
-            <div aria-live="polite" class="sr-only">{{ draft.shell }} with {{ draft.eye }} eyes, {{ draft.background }} background</div>
-            <fieldset>
-                <legend>Shell</legend>
-                <div class="shells">
-                    <label v-for="(_, shell) in shells" :key="shell">
-                        <input v-model="draft.shell" class="sr-only" type="radio" name="shell" :value="shell">
-                        <span class="tile">
-                            <BiaSprite still :look="{ ...draft, shell }" />
-                            {{ shell }}
-                        </span>
+            <div class="stage" @touchstart="start" @touchend="finish" @touchcancel="touch = null">
+                <div class="platform" aria-hidden="true"></div>
+                <span class="drive-hint" aria-hidden="true">Drag to drive · Tap to turn</span>
+                <BiaSprite class="preview" :look="draft" :track="panel" />
+                <button class="round" type="button" aria-label="Previous shell" @click="step(-1)">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+                </button>
+                <button class="round" type="button" aria-label="Next shell" @click="step(1)">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+                </button>
+            </div>
+            <div aria-live="polite" class="sr-only">{{ draft.shell }} with {{ draft.eye }} eyes</div>
+            <fieldset class="shells">
+                <legend>Shell <span aria-hidden="true">{{ String(index + 1).padStart(2, '0') }} / {{ String(names.length).padStart(2, '0') }}</span></legend>
+                <strong :key="draft.shell">{{ draft.shell }}</strong>
+                <div class="pages">
+                    <label v-for="shell in names" :key="shell" :title="shell">
+                        <input v-model="draft.shell" class="sr-only" type="radio" name="shell" :value="shell" :aria-label="shell">
+                        <span class="dot"></span>
                     </label>
                 </div>
             </fieldset>
-            <fieldset>
-                <legend>Eye color <span class="ml-1 text-xs font-normal text-g600">{{ draft.eye }}</span></legend>
-                <div class="flex justify-between">
+            <fieldset class="colors">
+                <legend>Eye color <span aria-hidden="true">{{ draft.eye }}</span></legend>
+                <div class="palette">
                     <label v-for="(color, eye) in eyes" :key="eye" :title="eye">
                         <input v-model="draft.eye" class="sr-only" type="radio" name="eye" :value="eye" :aria-label="eye">
-                        <span class="swatch" :style="{ background: color }"></span>
+                        <span class="swatch" :style="{ '--gem': color }"></span>
                     </label>
                 </div>
             </fieldset>
-            <fieldset class="places">
-                <legend>Background</legend>
-                <div class="scenes">
-                    <label v-for="(_, place) in backgrounds" :key="place">
-                        <input v-model="draft.background" type="radio" class="sr-only" name="background" :value="place">
-                        <span class="place" :style="{ '--scene': sceneImage(place) }">{{ place }}</span>
-                    </label>
-                </div>
-            </fieldset>
-            <div class="actions flex gap-2">
-                <button class="flex flex-1 items-center justify-center gap-2 rounded-xl border border-g300 hover:bg-g100" type="button" @click="shuffle">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M3 6h2c6 0 7 12 13 12h3m-3-3 3 3-3 3M3 18h2q2 0 4-3m6-7q1-2 4-2h2m-3-3 3 3-3 3"/>
+            <div class="actions">
+                <button type="button" aria-label="Shuffle" title="Shuffle" @click="shuffle">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M3 6h3c6 0 6 12 12 12h3m-3-3 3 3-3 3M3 18h3c2 0 3-1 4-3m4-6c1-2 2-3 4-3h3m-3-3 3 3-3 3"/>
                     </svg>
-                    Shuffle
                 </button>
-                <button type="submit" class="rounded-xl bg-ink text-bg">Save look</button>
+                <button type="submit">
+                    Equip look
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l5 5L20 6"/></svg>
+                </button>
             </div>
         </form>
     </dialog>
 </template>
 
 <script setup lang="ts">
-import { backgrounds, classic, shells, eyes, saveBiaLook, type BiaLook } from '~/utils/bia-look'
+import { classic, shells, eyes, saveBiaLook, type BiaLook } from '~/utils/bia-look'
 
 const look = defineModel<BiaLook>({ required: true })
 const panel = ref<HTMLDialogElement>()
@@ -75,17 +76,27 @@ const editing = ref(false)
 const draft = ref({ ...classic })
 const names = Object.keys(shells) as BiaLook['shell'][]
 const colors = Object.keys(eyes) as BiaLook['eye'][]
-const places = Object.keys(backgrounds) as BiaLook['background'][]
 
-function sceneImage(place: BiaLook['background']) {
-    return backgrounds[place] ? `url(${backgrounds[place]})` : 'none'
-}
+const index = computed(() => names.indexOf(draft.value.shell))
+watch(index, (current, previous) => {
+    if (!panel.value?.open || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const distance = (current - previous + names.length) % names.length
+    const offset = distance > names.length / 2 ? -18 : 18
+    panel.value.querySelector('.preview')?.animate([
+        { opacity: .35, transform: `translateX(${offset}px)` },
+        { opacity: 1, transform: 'none' },
+    ], { duration: 200, easing: 'cubic-bezier(.2,.75,.32,1)' })
+})
 
 async function open() {
     draft.value = { ...look.value }
     editing.value = true
     await nextTick()
     panel.value?.showModal()
+    // Warm the other shells only when the picker is actually opened.
+    for (const shell of names) {
+        if (shell !== draft.value.shell) new Image().src = shells[shell]
+    }
 }
 
 function save() {
@@ -95,21 +106,28 @@ function save() {
 }
 
 function step(direction: number) {
-    const index = names.indexOf(draft.value.shell)
-    draft.value.shell = names[(index + direction + names.length) % names.length]
+    draft.value.shell = names[(index.value + direction + names.length) % names.length]
+}
+
+function navigate(event: KeyboardEvent) {
+    // Leave arrow keys to the focused color, shell or 3D model.
+    if (event.target instanceof HTMLInputElement || event.target instanceof HTMLCanvasElement) return
+    if (event.altKey || event.ctrlKey || event.metaKey) return
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+    event.preventDefault()
+    step(event.key === 'ArrowRight' ? 1 : -1)
 }
 
 function shuffle() {
     step(1 + Math.floor(Math.random() * (names.length - 1)))
     const others = colors.filter(color => color !== draft.value.eye)
     draft.value.eye = others[Math.floor(Math.random() * others.length)]
-    const scenes = places.filter(place => place !== draft.value.background)
-    draft.value.background = scenes[Math.floor(Math.random() * scenes.length)]
 }
 
 let touch: Touch | null = null
 function start(event: TouchEvent) {
-    touch = event.touches.length === 1 ? event.touches[0] : null
+    // Drag on the bot to steer. Swipe beside it to switch shells.
+    touch = event.touches.length === 1 && !(event.target instanceof HTMLCanvasElement) ? event.touches[0] : null
 }
 
 function finish(event: TouchEvent) {
@@ -124,93 +142,199 @@ function finish(event: TouchEvent) {
 <style scoped>
 .studio {
     --bia-play: running;
-    width: min(420px, 100%);
+    width: min(360px, 100%);
     max-width: 100%;
     max-height: 100dvh;
     margin: auto;
     padding: 0;
-    border-radius: 24px;
+    border: 0;
+    border-radius: 30px;
     overscroll-behavior: contain;
+    background: #101214;
+    color: white;
+    color-scheme: dark;
+    box-shadow: 0 12px 48px #0005, 0 0 0 1px #ffffff14;
 }
-.studio::backdrop { background: rgb(0 0 0 / .48); backdrop-filter: blur(6px); }
-form { padding: 12px 20px max(20px, env(safe-area-inset-bottom)); }
-.round { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; }
-.round:hover { background: rgb(var(--g100)); }
+.studio::backdrop { background: rgb(4 6 9 / .53); backdrop-filter: blur(8px); }
+form {
+    --glow: color-mix(in srgb, var(--accent), white 30%);
+    --inset: clamp(16px, 6vw, 23px);
+    --bottom: max(23px, env(safe-area-inset-bottom));
+    background: radial-gradient(ellipse 86% 39% at 50% 32%, color-mix(in srgb, var(--glow) 23%, transparent), transparent);
+    padding-bottom: var(--bottom);
+}
+form svg {
+    width: 21px;
+    height: 21px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.heading, h2, .actions, .actions button, .palette, .pages { display: flex; align-items: center; }
+.heading { height: 72px; justify-content: space-between; padding: 0 13px 0 var(--inset); }
+h2 { gap: 10px; font-size: 17px; font-weight: 650; letter-spacing: -.5px; }
+h2 svg { width: 24px; height: 24px; color: var(--accent); }
+.round, label {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+}
+.round { background: #ffffff0a; border: 1px solid #ffffff21; }
+.heading .round { border: 4px solid transparent; background-clip: padding-box; }
+.heading .round::after { content: ''; position: absolute; inset: 0; border: 1px solid #ffffff16; border-radius: 50%; }
+
 .stage {
-    height: min(calc(45vw + 16px), clamp(132px, 100dvh - 498px, 200px));
-    margin: 8px 0 18px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    container-type: size;
+    height: clamp(130px, 100dvh - 374px - var(--bottom), 253px);
     touch-action: pan-y pinch-zoom;
     user-select: none;
 }
-.stage.Studio {
-    background: radial-gradient(ellipse, color-mix(in srgb, var(--accent) 17%, transparent), transparent 70%),
-        radial-gradient(rgb(var(--ink) / .11) 1px, transparent 1px) center / 14px 14px, rgb(var(--g50));
+.stage .preview {
+    position: absolute;
+    bottom: 7%;
+    height: min(92%, 100cqw - 120px);
 }
-.stage button { position: absolute; left: 8px; font: 26px/1 system-ui; background: rgb(var(--bg)); border: 1px solid rgb(var(--g200)); }
-.stage button:last-child { left: auto; right: 8px; }
-fieldset { min-width: 0; margin-bottom: 16px; }
-.shells { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 6px; }
-.scenes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-.place { width: 100%; display: grid; gap: 5px; text-align: center; font-size: 12px; }
-.place::before {
+.drive-hint {
+    position: absolute;
+    top: -9px;
+    font-size: 11px;
+    color: #c0c8c8;
+    opacity: 0;
+    pointer-events: none;
+}
+.stage:has(canvas[data-ready]) .drive-hint { opacity: 1; }
+.stage button { position: absolute; left: 16px; }
+.stage button:last-child { left: auto; right: 16px; }
+.platform, .platform::before, .platform::after { position: absolute; border-radius: 50%; }
+.platform {
+    bottom: 4%;
+    width: min(75%, 116cqh);
+    height: 17%;
+    background: radial-gradient(ellipse, color-mix(in srgb, var(--glow) 46%, #243237), #142022 68%);
+    box-shadow: 0 1px 0 var(--glow), 0 6px 0 -1px #192429, 0 7px 0 -1px #465253, 0 11px 1px #0a0c0d, 0 17px 17px #030b0aba;
+}
+.platform::before {
     content: '';
-    height: 40px;
-    border-radius: 9px;
-    background: var(--scene) center / cover, radial-gradient(rgb(var(--ink) / .28) 1px, transparent 1px) center / 8px 8px, rgb(var(--g100));
+    inset: 8% 4%;
+    border: 1px solid color-mix(in srgb, var(--accent), white 60%);
+    box-shadow: 0 0 9px var(--accent), inset 0 0 8px var(--accent);
 }
-input:checked + .place { font-weight: 600; }
-input:checked + .place::before { outline: 2px solid currentColor; outline-offset: 2px; }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-legend { font-weight: 600; margin-bottom: 6px; font-size: 14px; }
-label { position: relative; display: grid; min-height: 44px; min-width: 44px; cursor: pointer; place-items: center; }
-.tile {
+.platform::after { content: ''; inset: -5px -6%; border: 1px solid color-mix(in srgb, var(--accent) 19%, transparent); }
+
+fieldset { min-width: 0; }
+.shells { text-align: center; margin-top: 15px; }
+.shells legend {
+    margin: auto;
+    font: 600 11px/16px ui-monospace, monospace;
+    text-transform: uppercase;
+    color: #a3b5b2;
+    letter-spacing: 1.4px;
+}
+.shells strong { display: block; margin-top: 3px; font-size: 33px; line-height: 40px; letter-spacing: -1.4px; }
+.pages { justify-content: center; }
+.dot { width: 12px; height: 5px; border-radius: 6px; background: #ffffff40; }
+input:checked + .dot { width: 31px; background: var(--accent); }
+
+.colors { margin: 5px var(--inset) 0; }
+.colors legend {
     width: 100%;
-    display: grid;
-    justify-items: center;
-    padding: 6px 0;
-    border-radius: 13px;
-    border: 1px solid rgb(var(--g200));
-    font-size: 12px;
+    padding-top: 18px;
+    line-height: 20px;
+    border-top: 1px solid #ffffff17;
+    font-weight: 600;
+    font-size: 14px;
 }
-.tile .bot { height: clamp(42px, 13vw, 54px); }
-input:checked + .tile { border-color: currentColor; box-shadow: inset 0 0 0 1px; background: rgb(var(--g50)); }
-.swatch { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; }
-input:checked + .swatch { outline: 2px solid currentColor; outline-offset: 3px; }
-input:checked + .swatch::after { content: ''; width: 8px; height: 14px; border: solid #111; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
-label:has(:focus-visible), button:focus-visible { outline: 2px dashed currentColor; outline-offset: 2px; }
-.actions button { min-height: 48px; font-weight: 500; font-size: 14px; }
-.actions button[type=submit] { flex: 1.4; }
+.colors legend span { float: right; color: var(--glow); }
+.palette { justify-content: space-between; margin: 14px -5px 0; }
+.palette label { border-radius: 15px; flex: none; }
+.swatch {
+    --rim: #ffffff26;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: radial-gradient(ellipse 90% 65% at 25% 0%, #ffffff9c, transparent 82%),
+        linear-gradient(165deg, #ffffff17, transparent 50%, #0002), var(--gem);
+    box-shadow: inset 0 1px 1px #fffb, inset 0 -2px 2px #0003,
+        0 0 0 3px #070809, 0 0 0 4px var(--rim);
+}
+input:checked + .swatch {
+    --rim: var(--gem);
+    outline: 2px solid var(--rim);
+    outline-offset: 3px;
+    filter: drop-shadow(0 0 7px color-mix(in srgb, var(--gem) 38%, transparent));
+}
+
+.actions { margin: 24px var(--inset) 0; gap: 10px; }
+.actions button {
+    width: 54px;
+    height: 54px;
+    justify-content: center;
+    border-radius: 15px;
+    gap: 12px;
+    background: #232627;
+    border: 1px solid #ffffff16;
+}
+.actions button[type=submit] {
+    flex: 1;
+    font-size: 16px;
+    font-weight: 700;
+    background: linear-gradient(color-mix(in srgb, var(--accent), white 48%), var(--glow));
+    color: #0d1315;
+    box-shadow: 0 2px 0 color-mix(in srgb, var(--accent), #000 35%), inset 0 1px 0 #ffffffa3;
+}
+form label:has(:focus-visible), form button:focus-visible { outline: 2px dashed white; outline-offset: 3px; }
+@media (hover: hover) {
+    form button:hover { filter: brightness(1.12); }
+    .round:hover { background-color: #ffffff1c; }
+    label:hover .swatch, label:hover .dot { transform: scale(1.1); }
+}
 @media (max-width: 369px) { .customize-label { display: none; } }
-.actions button:focus-visible { outline-color: rgb(var(--ink)); }
 @media (max-width: 639px) {
-    .studio { margin-bottom: 0; border-radius: 24px 24px 0 0; }
-    form { padding-inline: clamp(12px, 5vw, 24px); }
+    .studio { width: min(420px, 100%); margin-bottom: 0; border-radius: 28px 28px 0 0; }
 }
-@media (max-height: 630px) {
-    .stage { margin: 4px 0 10px; }
-    fieldset { margin-bottom: 10px; }
-    .place::before { height: 32px; }
-    .tile { padding: 3px 0; }
+@media (max-height: 560px) {
+    .heading { height: 54px; }
+    .shells { margin-top: 10px; }
+    .colors { margin-top: 0; }
+    .colors legend { padding-top: 8px; }
+    .palette { margin-top: 6px; }
+    .actions { margin-top: 12px; }
+    .actions button { height: 48px; }
+    .stage { height: clamp(120px, 100dvh - 310px - var(--bottom), 220px); }
 }
-@media (min-width: 580px) and (max-height: 510px) {
-    .studio { width: min(700px, 96vw); margin: auto; border-radius: 20px; }
+@media (min-width: 568px) and (max-height: 560px) {
+    .studio { width: min(712px, 100%); margin: auto; border-radius: 20px; }
     form {
+        --inset: 0px;
         display: grid;
-        grid-template-columns: 1fr minmax(264px, 1.2fr);
-        gap: 8px 16px;
-        padding: 6px 16px max(12px, env(safe-area-inset-bottom));
+        grid-template-columns: 1fr minmax(264px, .95fr);
+        padding: 0 18px max(14px, env(safe-area-inset-bottom));
+        background-size: 50% 100%;
+        background-position: left;
+        background-repeat: no-repeat;
     }
-    .heading { grid-column: 1 / -1; }
-    .stage { grid-row: 2 / 4; margin: 0; height: auto; }
-    .places { grid-column: 1; grid-row: 4; }
-    .places legend { margin-bottom: 4px; }
-    .place::before { height: 27px; }
-    .actions { align-self: end; }
-    .tile .bot { height: 40px; }
-    fieldset { margin: 0; }
+    .heading { grid-column: 1 / -1; padding-right: 0; }
+    .stage { grid-row: 2 / 5; height: auto; margin-right: 12px; }
+    .stage .preview { height: min(91%, 100cqw - 88px); }
+    .stage button { left: 0; }
+    .stage button:last-child { right: 0; }
+    .shells { margin-top: 0; }
+    .actions button { height: 46px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-    .tile, .swatch { transition: transform 120ms ease-out; }
-    label:active span:is(.swatch, .tile) { transform: scale(.96); }
+    .shells strong, input:checked + .swatch { animation: select 180ms ease-out; }
+    form button, .swatch, .dot { transition: transform 130ms ease-out, width 160ms ease-out; }
+    form button:active, label:active span { transform: scale(.95); }
 }
+@keyframes select { from { opacity: .6; transform: scale(.92); } }
 </style>

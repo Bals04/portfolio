@@ -23,7 +23,9 @@
             <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-7"
                 :class="{ welcome: !started }">
                 <template v-if="!started">
-                    <BiaScene class="habitat" :track="chat" :look="look" />
+                    <div class="habitat">
+                        <BiaSprite class="mascot" :track="chat" :look="look" />
+                    </div>
                     <div class="mb-auto shrink-0 text-center">
                         <h3 class="mt-3 font-pixel text-3xl tracking-tight">Hi, I’m BIA!</h3>
                         <p class="mb-5 mt-2 text-sm text-g600">Ask me about Jonhyl’s work.</p>
@@ -35,7 +37,26 @@
                         <p v-if="m.role === 'user'"
                             class="ml-auto w-fit max-w-[88%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-ink px-4 py-3 text-sm text-bg">{{ m.content }}</p>
                         <div v-else>
-                            <p class="whitespace-pre-wrap text-[15px] leading-relaxed">{{ m.content }}</p>
+                            <p v-if="m.content" class="whitespace-pre-wrap text-[15px] leading-relaxed">{{ m.content }}</p>
+                            <ul v-if="m.profiles?.length" class="mt-3 grid list-none gap-2" aria-label="Jonhyl’s profiles">
+                                <li v-for="profile in m.profiles" :key="profile.url">
+                                    <a :href="profile.url" :title="profile.url" target="_blank" rel="noopener noreferrer"
+                                        class="flex min-h-14 items-center gap-3 rounded-xl border border-g200 px-3 py-2 hover:border-g400 hover:bg-g50">
+                                        <svg class="h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                            <path :d="profile.path" />
+                                        </svg>
+                                        <span class="min-w-0 flex-1">
+                                            <span class="block text-sm font-semibold">{{ profile.name }}</span>
+                                            <span class="block text-xs text-g600">{{ profile.handle }}</span>
+                                        </span>
+                                        <svg width="18" height="18" viewBox="0 0 24 24" class="text-g600" fill="none"
+                                            stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M5 19 19 5M7 5h12v12"/>
+                                        </svg>
+                                        <span class="sr-only">Opens in a new tab</span>
+                                    </a>
+                                </li>
+                            </ul>
                             <div v-if="m.images?.length" class="mt-5 grid gap-3 sm:grid-cols-2">
                                 <figure v-for="projectImage in m.images" :key="projectImage.src"
                                     class="overflow-hidden rounded-sm2 border border-g200 bg-g50 shadow-soft">
@@ -109,15 +130,14 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { classic, readBiaLook } from '~/utils/bia-look'
+import { profilesInReply, socialAnswer, type SocialProfile } from '~/utils/bia-social'
 import { CANNED_EXCHANGES, type Badge, type CannedExchange, type CannedImage, type TechIcon } from '~/utils/bia-canned'
 
 interface Message {
     role: 'user' | 'assistant'
     content: string
-    /**
-     * Presentation only, attached by canned answers. Stripped before the
-     * transcript goes to the API, which has no use for them.
-     */
+    // The API receives text only. Icons and link destinations stay local.
+    profiles?: SocialProfile[]
     icons?: TechIcon[]
     badge?: Badge
     images?: CannedImage[]
@@ -256,12 +276,20 @@ async function send() {
     input.value?.blur()
     await nextTick(scrollToBottom)
 
+    const direct = socialAnswer(text)
+    if (direct) {
+        presentAnswer({ role: 'assistant', ...direct })
+        return
+    }
+
     try {
         const data = await $fetch<{ reply: string }>('/api/chat', {
             method: 'POST',
-            body: { messages: messages.value.map(({ role, content }) => ({ role, content })) },
+            body: { messages: messages.value.map(({ role, content, profiles }) => ({
+                role, content: profiles?.length ? [content, ...profiles.map(p => p.name)].join('\n') : content,
+            })) },
         })
-        presentAnswer({ role: 'assistant', content: data.reply })
+        presentAnswer({ role: 'assistant', ...profilesInReply(data.reply) })
     } catch (err: any) {
         const status = err?.statusCode ?? err?.status ?? err?.response?.status
         const reason = err?.data?.message || err?.data?.statusMessage || 'Couldn’t send your question. Please try again.'
@@ -314,16 +342,13 @@ dialog::backdrop {
     background-size: auto, 14px 14px;
 }
 .habitat {
+    display: flex;
+    justify-content: center;
     margin-top: auto;
     flex: 0 1 154px;
     min-height: 88px;
 }
-.habitat.scenic {
-    flex-basis: 210px;
-    width: min(100%, 408px);
-    min-height: clamp(134px, 42vw, 168px);
-    align-self: center;
-}
+.habitat .mascot { height: 100%; }
 .launcher:is(:hover, :focus-visible) { --gaze: translate(12%, -12%) scaleY(1.12); --turn: 1; --pitch: -1; }
 .launcher:has(+ dialog[open]),
 .bia-chat:has(:modal) { --bia-play: paused; }

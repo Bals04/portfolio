@@ -1,10 +1,9 @@
 <template>
-    <span ref="bot" class="bot" :class="[look.shell, { thinking, speaking, still, pixel }]"
-        :style="{ '--led': eyes[look.eye], '--atlas': pixel ? `url(/bia-pixel-${look.shell.toLowerCase()}.webp)` : undefined }" aria-hidden="true">
-        <span v-if="pixel" class="tracks"></span>
-        <span v-else class="joint"></span>
+    <span ref="bot" class="bot" :class="[look.shell, { thinking, speaking, still }]"
+        :style="{ '--led': eyes[look.eye] }" :aria-hidden="drive ? undefined : true">
+        <span class="joint"></span>
         <span ref="head" class="head">
-            <img v-if="!pixel" :src="shells[look.shell]" alt="" width="640" height="640" draggable="false" />
+            <img :src="shells[look.shell]" alt="" width="640" height="640" draggable="false" />
             <span class="screen">
                 <span class="eyes">
                     <span class="eye"></span>
@@ -12,13 +11,15 @@
                 </span>
             </span>
         </span>
-        <span v-if="pixel" class="bumper"></span>
-        <img v-else class="base" :src="shells[look.shell]" alt="" width="640" height="640" draggable="false" />
+        <img class="base" :src="shells[look.shell]" alt="" width="640" height="640" draggable="false" />
+        <BiaMechaArms v-if="look.shell === 'Mecha'"
+            ref="hands" :still="still" :thinking="thinking" :speaking="speaking" />
+        <BiaDrive v-if="drive" :panel="drive" :shell="look.shell" :color="eyes[look.eye]" @unavailable="fallback = true" />
     </span>
 </template>
 
 <script setup lang="ts">
-import { ref, watchEffect } from 'vue'
+import { computed, ref, watchEffect } from 'vue'
 import { shells, eyes, type BiaLook } from '~/utils/bia-look'
 
 const props = defineProps<{
@@ -26,18 +27,20 @@ const props = defineProps<{
     thinking?: boolean
     speaking?: boolean
     still?: boolean
-    pixel?: boolean
     track?: HTMLElement | null
 }>()
 
 // Measure the fixed chassis so moving the head doesn't feed back into the gaze.
 const bot = ref<HTMLElement | null>(null)
 const head = ref<HTMLElement | null>(null)
+const hands = ref<{ greet: () => void } | null>(null)
+const fallback = ref(false)
+const drive = computed(() => !props.still && !fallback.value ? props.track : null)
 watchEffect((onCleanup) => {
     const panel = props.track
     const body = bot.value
     const neck = head.value
-    if (!panel || !body || !neck) return
+    if (!panel || !body || !neck || drive.value) return
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
     const reset = () => {
@@ -63,6 +66,7 @@ watchEffect((onCleanup) => {
     let reaction: Animation | undefined
     const perkUp = () => {
         if (reduced.matches) return
+        hands.value?.greet()
         reaction?.cancel()
         reaction = neck.animate([
             { transform: 'none' },
@@ -97,7 +101,7 @@ watchEffect((onCleanup) => {
     user-select: none;
 }
 
-.bot:not(.pixel)::before {
+.bot::before {
     content: '';
     position: absolute;
     inset: 84% 0 1%;
@@ -119,6 +123,9 @@ watchEffect((onCleanup) => {
     --socket: 21% 32%, 43% 28%, 68% 19%, 76% 22%, 79% 31%, 65% 53%, 36% 56%, 27% 49%, 21% 40%;
     --tilt: 2.6deg;
 }
+/* Keep the lightweight render for small icons and as the WebGL fallback. */
+.bot:has(canvas[data-ready]) :is(.head, .joint, .base, .hands),
+.bot:has(canvas[data-ready])::before { display: none; }
 .Arcade {
     --seam: 0 72%, 19% 72%, 64% 73%, 70% 70%, 79% 67%, 100% 67%;
     --pivot: 50% 72%;
@@ -146,11 +153,10 @@ watchEffect((onCleanup) => {
 .head { transform-origin: var(--pivot); }
 .head img { clip-path: polygon(0 0, var(--seam), 100% 0); }
 .base { clip-path: polygon(0 100%, var(--seam), 100% 100%); }
-.still .base, .still .joint { display: none; }
-.still .head img { clip-path: none; }
-@media (prefers-reduced-motion: reduce) {
-    .base, .joint { display: none; }
-    .head img { clip-path: none; }
+/* Leave the exposed part of the far arm out of the fixed chassis. */
+.Mecha .base {
+    clip-path: polygon(0 62%, var(--seam), 100% 100%, 21% 100%, 21.5% 78%,
+        22.6% 73%, 24.2% 69.5%, 26.9% 65.2%, 27% 64%, 17.9% 62%);
 }
 
 /* The eye pair follows the perspective of the blank display in the render. */
@@ -166,31 +172,6 @@ watchEffect((onCleanup) => {
 .Arcade .screen { left: 40%; top: 40%; width: 20%; height: 8.5%; transform: rotate(-2deg) skewX(-7deg); }
 .Astro .screen { left: 31.5%; top: 31%; width: 22%; height: 9.5%; }
 .Mecha .screen { left: 36%; top: 36.5%; width: 18%; height: 8%; transform: rotate(-1deg) skewX(-5deg); }
-
-/* 96 x 104 tiles. Each lighting palette occupies a column, with separate
-   rows for the grounded chassis, articulated head, and front hardware. */
-.pixel { aspect-ratio: 96 / 104; }
-.pixel :is(.tracks, .head, .bumper) {
-    position: absolute;
-    inset: 0;
-    background-image: var(--atlas);
-    background-size: 400% 300%;
-    background-position-x: var(--light);
-    image-rendering: pixelated;
-}
-.pixel .head { background-position-y: 50%; }
-.pixel .bumper { background-position-y: 100%; }
-.pixel .screen { transform: none; }
-.pixel.Classic .screen { left: 29%; top: 21%; width: 28%; height: 12%; }
-.pixel.Arcade .screen { left: 35%; top: 31%; width: 24%; height: 10%; }
-.pixel.Astro .screen { left: 28%; top: 26%; width: 27%; height: 12%; }
-.pixel.Mecha .screen { left: 34%; top: 31.5%; width: 24%; height: 10%; }
-.pixel .eye {
-    border-radius: 0;
-    clip-path: polygon(15% 0, 85% 0, 85% 10%, 100% 10%, 100% 90%, 85% 90%, 85% 100%, 15% 100%, 15% 90%, 0 90%, 0 10%, 15% 10%);
-    box-shadow: none;
-}
-.pixel .eyes { filter: drop-shadow(0 0 2.5cqw color-mix(in srgb, var(--led) 65%, transparent)); }
 
 .eyes {
     display: flex;
@@ -226,9 +207,6 @@ watchEffect((onCleanup) => {
     }
     .bot.thinking .head { animation: consider 2.5s ease-in-out infinite; }
     .bot.speaking .head { animation: nod 1.2s ease-in-out infinite; }
-    .pixel.Mecha:not(.still) .bumper, .pixel.Classic:not(.still) .bumper {
-        animation: lift 11s ease-in-out infinite;
-    }
     .eyes {
         transform: var(--gaze, none);
         transition: transform 160ms ease-out;
@@ -239,14 +217,7 @@ watchEffect((onCleanup) => {
     .thinking .eye { animation: squint 2.5s ease-in-out infinite; }
     .thinking .eye:last-child { animation-delay: -1.25s; }
     .speaking .eyes { animation: speak 1.2s ease-in-out infinite; }
-    .bot :is(.head, .eyes, .eye, .bumper) { animation-play-state: var(--bia-play, running) !important; }
-}
-
-@keyframes lift {
-    0%, 5%, 21%, 54%, 72%, 100% { transform: none; }
-    10%, 14% { transform: translateY(-1.3%); }
-    59% { transform: translateY(-.85%); }
-    64% { transform: translateY(-.5%); }
+    .bot :is(.head, .eyes, .eye) { animation-play-state: var(--bia-play, running) !important; }
 }
 
 /* Eyes lead, then the neck catches up and settles. */
